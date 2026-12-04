@@ -25,7 +25,7 @@ const css=document.createElement('style');css.textContent=`
 #kbrPromoStudio #psMessage{margin:10px 0;color:#80522b}
 @media(max-width:600px){#kbrPromoStudio .ps-line{grid-template-columns:1fr 58px auto}}
 `;document.head.append(css);
-root.innerHTML=`<div class="ps-row"><div><h3 style="margin:0">🎉 Ordering App Promotions</h3><p class="ps-muted">Enable or disable live promos. Draft kitchen combos safely in the Promo Lab.</p></div><div><button type="button" id="psNew">+ Create Promo</button> <button type="button" id="psRefresh" class="secondary">Refresh</button></div></div><p id="psMessage" role="status"></p><div id="psList"></div><div id="psEditor" hidden class="ps-card"></div>`;
+root.innerHTML=`<div class="ps-row"><div><h3 style="margin:0">🎉 Ordering App Promotions</h3><p class="ps-muted">Enable or disable live promos. Draft kitchen combos safely in the Promo Lab.</p></div><div><button type="button" id="psView" class="secondary">View All Promos</button> <button type="button" id="psNew">+ Open Promo Lab</button> <button type="button" id="psRefresh" class="secondary">Refresh</button></div></div><p id="psMessage" role="status"></p><div id="psList"></div><div id="psEditor" hidden class="ps-card"></div>`;
 const message=t=>{$('psMessage').textContent=t};
 const options=()=>products.flatMap(p=>(p.sizes||[]).map((size,i)=>({productId:p.productId,name:p.name,category:p.category,size,type:'standard',food:!!p.food,price:Number(p.prices?.[i]||0),available:!['not-available','unavailable','out-of-stock'].includes(p.availability)&&!p.pricePending&&!(p.sizeUnavailable?.standard||[]).includes(size)}))).filter(x=>x.available&&x.price>0);
 const key=o=>o.productId+'|'+o.size;
@@ -108,7 +108,7 @@ async function load(){
  try{const [a,b]=await Promise.all([KBRCloud.rpc('kbr_promo_manage_list',{}),KBRCloud.rpc('kbr_manager_menu_snapshot',{})]);records=Array.isArray(a)?a:[];products=Array.isArray(b?.items)?b.items:[];loaded=true;draw();message('Live promos are shown in customer ordering. Drafts stay inside this page.');}
  catch(e){message('Promo Studio unavailable: '+e.message);}
 }
-$('psNew').onclick=()=>openEditor();$('psRefresh').onclick=load;
+$('psView').onclick=()=>{if(!loaded)load();$('psList').scrollIntoView({behavior:'smooth',block:'start'})};$('psNew').onclick=()=>openEditor();$('psRefresh').onclick=load;
 document.querySelectorAll('[data-price-subtab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.priceSubtab==='promos'&&!loaded)load()}));
 document.querySelector('[data-manager-tab="prices"]')?.addEventListener('click',()=>{if(!document.getElementById('pricePromosTab')?.hidden&&!loaded)load()});
 })();
