@@ -1,4 +1,4 @@
-const CACHE='kbr-manager-custom-shifts-v30';
+const CACHE='kbr-manager-promo-studio-v31';
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -21,7 +21,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./settings-layout.js?v=1",
   "./price-management.js?v=assistant-audit-v14",
   "./workforce-model.js",
-  "./workforce.js?v=custom-shifts-v30","./cash-advance.js?v=remove-audit-v12",
+  "./workforce.js?v=custom-shifts-v30","./cash-advance.js?v=single-total-salary-v14","./promo-studio.js?v=studio-v1",
   "./schedule-view.js?v=combined-location-v2",
   "./manager.html",
   "./manager.js?v=owner-pin-recovery-v26",
