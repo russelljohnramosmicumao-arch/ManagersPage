@@ -25,7 +25,7 @@ const css=document.createElement('style');css.textContent=`
 #kbrPromoStudio #psMessage{margin:10px 0;color:#80522b}
 @media(max-width:600px){#kbrPromoStudio .ps-line{grid-template-columns:1fr 58px auto}}
 `;document.head.append(css);
-root.innerHTML=`<div class="ps-row"><div><h3 style="margin:0">🎉 Ordering App Promotions</h3><p class="ps-muted">Enable or disable live promos. Draft kitchen combos safely in the Promo Lab.</p></div><div><button type="button" id="psView" class="secondary">View All Promos</button> <button type="button" id="psNew">+ Open Promo Lab</button> <button type="button" id="psRefresh" class="secondary">Refresh</button></div></div><p id="psMessage" role="status"></p><div id="psList"></div><div id="psEditor" hidden class="ps-card"></div>`;
+root.innerHTML=`<div class="ps-row"><div><h3 style="margin:0">🎉 Ordering App Promotions</h3><p class="ps-muted">Enable or disable live promos. Draft kitchen combos safely in the Promo Lab.</p></div><div><button type="button" id="psView" class="secondary">View All Promos</button> <a href="combo-maker.html" style="display:inline-block;background:#386e4b;color:white;border-radius:10px;padding:11px 14px;font-weight:800;text-decoration:none">+ Open Combo Maker</a> <button type="button" id="psRefresh" class="secondary">Refresh</button></div></div><p id="psMessage" role="status"></p><div id="psList"></div><div id="psEditor" hidden class="ps-card"></div>`;
 const message=t=>{$('psMessage').textContent=t};
 const options=()=>products.flatMap(p=>(p.sizes||[]).map((size,i)=>({productId:p.productId,name:p.name,category:p.category,size,type:'standard',food:!!p.food,price:Number(p.prices?.[i]||0),available:!['not-available','unavailable','out-of-stock'].includes(p.availability)&&!p.pricePending&&!(p.sizeUnavailable?.standard||[]).includes(size)}))).filter(x=>x.available&&x.price>0);
 const key=o=>o.productId+'|'+o.size;
@@ -87,7 +87,7 @@ function card(p){
  const kind=p.kind==='builtin'?'Existing December promo':'Kitchen combo';
  return `<div class="ps-card"><div class="ps-row"><div><strong>${esc(p.title)}</strong><div class="ps-muted">${kind} · ${esc(p.description||'')}</div></div><span class="ps-chip ${live?'live':p.stage==='draft'?'draft':'off'}">${status}</span></div>
  <div class="ps-row" style="margin-top:12px"><span class="ps-muted">${p.kind==='fixed_combo'?peso(p.config?.price):'Uses existing ordering options'}</span><div>
- ${p.kind==='fixed_combo'&&!live?'<button type="button" class="secondary" data-edit="'+esc(p.id)+'">Edit / Preview</button> ':''}
+ ${p.kind==='fixed_combo'&&!live?'<a href="combo-maker.html?edit='+encodeURIComponent(p.id)+'" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#eee3d7;color:#573b28;text-decoration:none;font-weight:750">Edit in Combo Maker</a> ':''}
  <button type="button" data-toggle="${esc(p.id)}">${live?'Disable':'Enable'}</button></div></div></div>`;
 }
 async function toggle(p){
@@ -108,7 +108,7 @@ async function load(){
  try{const [a,b]=await Promise.all([KBRCloud.rpc('kbr_promo_manage_list',{}),KBRCloud.rpc('kbr_manager_menu_snapshot',{})]);records=Array.isArray(a)?a:[];products=Array.isArray(b?.items)?b.items:[];loaded=true;draw();message('Live promos are shown in customer ordering. Drafts stay inside this page.');}
  catch(e){message('Promo Studio unavailable: '+e.message);}
 }
-$('psView').onclick=()=>{if(!loaded)load();$('psList').scrollIntoView({behavior:'smooth',block:'start'})};$('psNew').onclick=()=>openEditor();$('psRefresh').onclick=load;
+$('psView').onclick=()=>{if(!loaded)load();$('psList').scrollIntoView({behavior:'smooth',block:'start'})};$('psRefresh').onclick=load;
 document.querySelectorAll('[data-price-subtab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.priceSubtab==='promos'&&!loaded)load()}));
 document.querySelector('[data-manager-tab="prices"]')?.addEventListener('click',()=>{if(!document.getElementById('pricePromosTab')?.hidden&&!loaded)load()});
 })();
