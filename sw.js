@@ -1,4 +1,4 @@
-const CACHE='kbr-manager-employee-subtab-pin-v36';
+const CACHE='kbr-manager-drag-copy-v37';
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -21,7 +21,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./settings-layout.js?v=1",
   "./price-management.js?v=assistant-audit-v14",
   "./workforce-model.js",
-  "./workforce.js?v=custom-shifts-v30","./cash-advance.js?v=employee-linked-paylater-v15","./promo-studio.js?v=studio-v3","./combo-maker.html","./combo-maker.js?v=maker-v2",
+  "./workforce.js?v=drag-copy-shifts-v31","./cash-advance.js?v=employee-linked-paylater-v15","./promo-studio.js?v=studio-v3","./combo-maker.html","./combo-maker.js?v=maker-v2",
   "./schedule-view.js?v=combined-location-v2",
   "./manager.html",
   "./manager.js?v=owner-pin-recovery-v26",
