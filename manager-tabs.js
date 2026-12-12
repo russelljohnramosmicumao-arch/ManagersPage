@@ -25,10 +25,7 @@ async function toggle(name){
  const tile=buttons.find(b=>b.dataset.managerTab===name);
  if(tile)tile.classList.add('is-loading');
  try{
-  if(name==='employees'&&permissions.owner){
-   const ok=await window.KBREmployeeGate.require();
-   if(!ok)return; // A cancelled PIN request never silently opens another section.
-  }
+  // Employees tile opens without the sensitive-data PIN. Individual sub-tabs enforce it.
   opened=name;render();
   if(['schedule','attendance'].includes(name))KBRWorkforce.open();
   if(name==='supplies')KBRSupplyOrders.load(document.getElementById('managerSupplyOrders'));
@@ -49,7 +46,7 @@ window.KBRManagerTabs={applyPermissions(p){
  if(paymentTab){paymentTab.hidden=!p.owner;paymentTab.style.display=p.owner?'':'none';}
  if(!p.owner)window.KBRSettingsLayout?.show('shop');
  // Opening the Manager Page always starts as a closed tile dashboard.
- // Ignore a stale URL hash; only a real tile click may prompt for the Employees PIN.
+ // Ignore stale URL hashes; the Employees tile is directly accessible.
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  render();
 },close(){opened=null;render();}};
