@@ -1,4 +1,4 @@
-const CACHE='kbr-manager-resumable-combos-v40';
+const CACHE='kbr-manager-employee-username-v41';
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -39,7 +39,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./sales-dashboard.js?v=1",
   "./profit-summary.js?v=six-tiles-v1",
   "./sales.js?v=six-tiles-v1",
-  "./staff-manager.js?v=position-label-v22",
+  "./staff-manager.js?v=username-normalize-v24",
   "./sync-config.js",
   "./sync-core.js",
   "./sync-login.html",
@@ -47,7 +47,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./sync.css"
 ,
   "./supply-orders.css",
-  "./staff-manager.js?v=position-label-v22",
+  "./staff-manager.js?v=username-normalize-v24",
   "./employee-information.js?v=operations-coordinator-v28",
   "./manager.js?v=owner-pin-recovery-v26",
   "./inventory-forecast-model.js",
