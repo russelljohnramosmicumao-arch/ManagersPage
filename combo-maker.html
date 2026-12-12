@@ -12,6 +12,10 @@ main{max-width:1320px;margin:auto;padding:20px}button,input,select,textarea{font
 </style>
 </head><body><header><div><h1>🥤🍟 Combo Maker</h1><div class="muted small">Kape’ Bar-Rio · private promo trial page</div></div><a href="./index.html" style="color:#23663e;font-weight:800">← Manager's Page</a></header>
 <main>
+<div class="row between" style="margin-bottom:14px;align-items:center">
+<div><label class="control" style="margin:0">Working title (optional)<input id="workingTitle" maxlength="100" placeholder="e.g. 2 milk teas + 2 fries" style="min-width:270px"></label><small class="muted" id="draftNotice">Not saved yet</small></div>
+<div class="row"><button type="button" id="saveProgress">💾 Save Draft & Continue Later</button><a class="outline" href="./index.html#prices" style="text-decoration:none;padding:11px 14px;border-radius:12px">All Promos</a></div>
+</div>
 <div class="stage"><span id="s1" class="active">1 · Build like an order</span><span id="s2">2 · Promo prices</span><span id="s3">3 · Button preview</span></div>
 <div id="status" class="status" role="status">Loading shared menu…</div>
 <section id="step1" class="layout">
@@ -27,9 +31,9 @@ main{max-width:1320px;margin:auto;padding:20px}button,input,select,textarea{font
 <label class="control">Short description<textarea id="promoDescription" maxlength="500" rows="2" placeholder="A short, inviting description"></textarea></label>
 <p><b>Button appearance</b></p><div class="style-options"><button class="outline" data-style="fruit" aria-pressed="true">🍓 Fruity</button><button class="outline" data-style="dark" aria-pressed="false">🌿 Dark Green</button><button class="outline" data-style="gold" aria-pressed="false">✨ Golden</button></div>
 <div class="panel" style="background:#fff8ed;margin:14px 0;padding:14px"><b>Upload your own promo button picture</b><p class="muted small"><b>Recommended: 1200 × 600 pixels (2:1 landscape)</b>. JPG, PNG, or WebP, maximum 2 MB. Keep the main photo centered so it crops well on phones.</p><input type="file" id="promoArtwork" accept="image/jpeg,image/png,image/webp"><button type="button" class="outline" id="clearArtwork" style="margin-top:8px">Use automatic menu photos</button><p class="muted small" id="artworkStatus">Custom artwork is optional. The upload is saved when you save the draft.</p></div><p class="muted small">Preview the customer-facing tile. You can keep editing while it is a draft.</p>
-<div class="row" style="margin-top:20px"><button class="outline" id="backPrices">← Back to prices</button><button id="saveDraft">Save Draft</button></div><p class="muted small">Drafts are not visible to customers. To enable later, go to Price Management → Promos.</p>
+<div class="row" style="margin-top:20px"><button class="outline" id="backPrices">← Back to prices</button><button id="saveDraft">Save Finished Combo to Promo List</button></div><p class="muted small">Saving a finished combo adds it to your manager promo list, disabled by default. Existing live promos are never overwritten.</p>
 </div><div class="panel"><h2>Customer-facing preview</h2><div id="customerPreview"></div><div class="totals"><div class="row between"><span>Original total</span><strong id="previewRegular"></strong></div><div class="row between"><span>Promo price</span><strong id="previewTotal"></strong></div><div class="row between"><span>Savings</span><strong id="previewSavings"></strong></div></div></div></section>
 </main>
 <script src="sync-config.js"></script><script src="sync-core.js"></script>
-<script src="combo-maker.js?v=maker-v3"></script>
+<script src="combo-maker.js?v=maker-v4"></script>
 </body></html>
