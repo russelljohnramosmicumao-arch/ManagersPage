@@ -69,7 +69,7 @@ function drawTotals(){
  cart.forEach((x,i)=>{const el=$('saved'+i);if(el)el.textContent=Number.isFinite(x.promoPrice)?money((x.regular-x.promoPrice)*x.qty):'—'});
 }
 function valid(){
- return cart.length+groups.length>0&&cart.length<=8&&groups.length<=3&&cart.reduce((n,x)=>n+x.qty,0)+groups.reduce((n,g)=>n+g.choose,0)<=20&&cart.every(x=>Number.isFinite(x.promoPrice)&&x.promoPrice>=0&&x.promoPrice<=x.regular)&&groups.every(g=>g.keys.length>=2&&g.choose>=1&&g.choose<=20&&Number.isFinite(g.promoUnitPrice)&&g.promoUnitPrice>=0&&g.promoUnitPrice<=Math.min(...g.keys.map(k=>choices.find(x=>itemKey(x)===k)?.regular||0)))&&Number.isFinite(promo())&&promo()>0&&promo()<=999999;
+ return cart.length+groups.length>0&&cart.length<=8&&groups.length<=3&&cart.reduce((n,x)=>n+x.qty,0)+groups.reduce((n,g)=>n+g.choose,0)<=20&&cart.every(x=>Number.isFinite(x.promoPrice)&&x.promoPrice>=0&&x.promoPrice<=x.regular)&&groups.every(g=>g.keys.length>=1&&g.choose>=1&&g.choose<=20&&Number.isFinite(g.promoUnitPrice)&&g.promoUnitPrice>=0&&g.promoUnitPrice<=Math.min(...g.keys.map(k=>choices.find(x=>itemKey(x)===k)?.regular||0)))&&Number.isFinite(promo())&&promo()>0&&promo()<=999999;
 }
 function preview(){
  const title=$('promoTitle').value||'Your Combo Promo',desc=$('promoDescription').value||'Delicious drinks and food together';
@@ -123,7 +123,7 @@ async function start(){
 $('search').oninput=drawCatalog;$('category').onchange=drawCatalog;$('addChoices').onclick=addGroup;
 $('toPrices').onclick=()=>{drawPrices();page(2)};
 $('backBuild').onclick=()=>page(1);
-$('toPreview').onclick=()=>{if(!valid())return say('Set valid prices for each product, with a positive combo total.',true);preview();page(3)};
+$('toPreview').onclick=()=>{if(!valid())return say('Check selected options and prices. Every group needs at least one available item, and the combo total must be positive.',true);preview();page(3)};
 $('backPrices').onclick=()=>{drawPrices();page(2)};
 $('promoTitle').oninput=preview;$('promoDescription').oninput=preview;
 document.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>{theme=b.dataset.style;document.querySelectorAll('[data-style]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));preview()});
