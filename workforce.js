@@ -1,5 +1,5 @@
 (()=>{'use strict';const M=KBRWorkforceModel,$=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let employees=[],shifts=[],records=[],corrections=[],revision=0,week='',dirty=false,loading=false,saving=false,loaded=false,ready=false,scheduleLocation='store';
+let employees=[],shifts=[],records=[],corrections=[],revision=0,week='',dirty=false,loading=false,saving=false,loaded=false,ready=false,scheduleLocation='store',dragShiftIndices=null;
 const locationOf=s=>s.location==='bazaar'?'bazaar':'store';
 const locationName=location=>location==='bazaar'?'Bazaar':'Store';
 const visibleShifts=location=>shifts.filter(s=>locationOf(s)===location);
@@ -18,12 +18,84 @@ function timePicker(field,value,indices='',locked=false){const [h,m]=value.split
 function pickerTime(p){const selects=p.querySelectorAll('select'),h=Number(selects[0].value)%12+(selects[2].value==='PM'?12:0);return String(h).padStart(2,'0')+':'+selects[1].value;}
 function notice(text){$('scheduleStatus').textContent=text;}
 function mark(){dirty=true;notice('Unsaved schedule changes');summary();}
-function groupCard(g,location){const indices=g.members.map(s=>s.index).join(',');const data={color,name},owner=location==='store'&&g.members.some(s=>isJohn(employee(s.employee)));return `<article class="shift-card combined-shift" style="background:${KBRScheduleView.gradient(g,data)}"><div class="combined-members">${g.members.map(s=>`<div><strong style="color:${color(s.employee)[1]}">${esc(name(s.employee))}</strong><button type="button" data-individual="${s.index}" aria-label="Edit ${esc(name(s.employee))} individually">✎</button><button type="button" class="member-remove" data-remove="${s.index}" aria-label="Remove ${esc(name(s.employee))}">×</button></div>`).join('')}</div><label>Shift length<select data-duration="${indices}">${durationOptions(g)}</select></label>${customDurationInput(g,indices)}<div class="shift-times"><label>Start${timePicker("start",g.start,indices,owner)}</label><label>End<output class="auto-end">${esc(M.timeLabel(g.end))}${g.end<g.start?' (+1 day)':''}</output></label></div><small>${Number.isFinite(M.shiftHours(g))?M.shiftHours(g).toFixed(2):'—'} hours${g.end<g.start?' · ends next day':''}</small></article>`;}
+function groupCard(g,location){const indices=g.members.map(s=>s.index).join(',');const data={color,name},owner=location==='store'&&g.members.some(s=>isJohn(employee(s.employee)));return `<article class="shift-card combined-shift schedule-copy-source" draggable="true" data-drag-shifts="${indices}" title="Drag this shift onto another day to copy it" style="background:${KBRScheduleView.gradient(g,data)}"><div class="combined-members">${g.members.map(s=>`<div><strong style="color:${color(s.employee)[1]}">${esc(name(s.employee))}</strong><button type="button" data-individual="${s.index}" aria-label="Edit ${esc(name(s.employee))} individually">✎</button><button type="button" class="member-remove" data-remove="${s.index}" aria-label="Remove ${esc(name(s.employee))}">×</button></div>`).join('')}</div><label>Shift length<select data-duration="${indices}">${durationOptions(g)}</select></label>${customDurationInput(g,indices)}<div class="shift-times"><label>Start${timePicker("start",g.start,indices,owner)}</label><label>End<output class="auto-end">${esc(M.timeLabel(g.end))}${g.end<g.start?' (+1 day)':''}</output></label></div><small>${Number.isFinite(M.shiftHours(g))?M.shiftHours(g).toFixed(2):'—'} hours${g.end<g.start?' · ends next day':''}</small></article>`;}
 function editIndividual(index){const shift=shifts[index];if(!shift)return;const owner=locationOf(shift)==='store'&&isJohn(employee(shift.employee));KBRSyncUI.screen('Edit '+name(shift.employee),'Choose the shift length and start time. The end time updates automatically.',[['Back',()=>KBRSyncUI.close()]]);const form=document.createElement('form');form.innerHTML=`<input type="hidden" name="location" value="store"><label>Shift length<select name="duration">${durationOptions(shift)}</select></label>${customDurationInput(shift,'','customDuration')}<label>Start${timePicker("start",shift.start,'',owner)}</label><label>End<output class="auto-end" data-end></output></label><button type="submit">Apply to schedule</button>`;document.querySelector('#cloudScreen .cloud-box').append(form);const update=()=>{const custom=form.elements.duration.value==='custom',field=form.querySelector('.schedule-custom-hours');field.hidden=!custom;form.elements.customDuration.required=custom;const start=pickerTime(form.querySelector('[data-time-field="start"]')),hours=validShiftDuration(custom?form.elements.customDuration.value:form.elements.duration.value);form.querySelector('[data-end]').textContent=hours===null?'Enter a valid shift length':M.timeLabel(M.endTime(start,hours))+(M.endTime(start,hours)<start?' (+1 day)':'');};form.onchange=update;form.oninput=update;update();form.onsubmit=e=>{e.preventDefault();const custom=form.elements.duration.value==='custom',hours=validShiftDuration(custom?form.elements.customDuration.value:form.elements.duration.value);if(hours===null){form.elements.customDuration.setCustomValidity('Use 0.5 to 23.5 hours in 30-minute increments.');form.elements.customDuration.reportValidity();form.elements.customDuration.setCustomValidity('');return;}const start=pickerTime(form.querySelector('[data-time-field="start"]')),end=M.endTime(start,hours);Object.assign(shift,{location:form.elements.location.value,period:start<'12:00'?'Morning':'Afternoon / Evening',start,end});mark();render();KBRSyncUI.close();};}
 function render(){const dates=days.map((d,i)=>M.dateAdd(week,i));$('weekEnd').textContent='Through '+dates[6];
  const dayHeader=days.map((d,i)=>`<th>${new Date(dates[i]+'T00:00:00Z').toLocaleDateString('en-PH',{month:'short',day:'numeric',timeZone:'UTC'})}<span>${d}</span></th>`).join('');
- const section=location=>`<section class="schedule-location-section" data-location="${location}" aria-label="${locationName(location)} weekly schedule"><h3 class="schedule-location-heading">${location==='store'?'☕':'🏕️'} ${locationName(location)} Schedule</h3><table class="schedule-table"><thead><tr>${dayHeader}</tr></thead><tbody><tr>${days.map((d,day)=>`<td><details class="staff-picker"><summary>Select baristas ▾</summary>${employees.filter(e=>e.active).map(e=>`<label><input type="checkbox" data-pick="${esc(e.id)}" data-location="${location}" data-day="${day}" ${shifts.some(s=>s.day===day&&s.employee===e.id&&locationOf(s)===location)?'checked':''}>${esc(e.name)}</label>`).join('')}</details>${periods.map(p=>`<div class="schedule-period">${groupForDay(day,location).filter(g=>g.period===p).map(g=>groupCard(g,location)).join('')}</div>`).join('')}</td>`).join('')}</tr></tbody></table></section>`;
+ const section=location=>`<section class="schedule-location-section" data-location="${location}" aria-label="${locationName(location)} weekly schedule"><h3 class="schedule-location-heading">${location==='store'?'☕':'🏕️'} ${locationName(location)} Schedule</h3><table class="schedule-table"><thead><tr>${dayHeader}</tr></thead><tbody><tr>${days.map((d,day)=>`<td data-schedule-drop-day="${day}" data-schedule-drop-location="${location}"><details class="staff-picker"><summary>Select baristas ▾</summary>${employees.filter(e=>e.active).map(e=>`<label><input type="checkbox" data-pick="${esc(e.id)}" data-location="${location}" data-day="${day}" ${shifts.some(s=>s.day===day&&s.employee===e.id&&locationOf(s)===location)?'checked':''}>${esc(e.name)}</label>`).join('')}</details>${periods.map(p=>`<div class="schedule-period">${groupForDay(day,location).filter(g=>g.period===p).map(g=>groupCard(g,location)).join('')}</div>`).join('')}</td>`).join('')}</tr></tbody></table></section>`;
  $('scheduleGrid').innerHTML=section('store');
+// Drag a shift tile onto another day to COPY, never move or overwrite the original.
+function copyShiftToDay(indices,day,location){
+ if(!ready||saving||loading)return false;
+ const source=[...new Set(indices.map(Number))].map(i=>shifts[i]).filter(Boolean);
+ if(!source.length||!Number.isInteger(day)||day<0||day>6)return false;
+ if(source.every(x=>x.day===day)){notice('Choose a different day to copy the shift.');return false;}
+ const conflicts=source.filter(x=>shifts.some(y=>y.day===day&&y.employee===x.employee));
+ if(conflicts.length){notice(name(conflicts[0].employee)+' already has a shift on '+days[day]+'. No schedule was overwritten.');return false;}
+ const additions=source.map(x=>({...x,day,location,period:x.start<'12:00'?'Morning':'Afternoon / Evening'}));
+ shifts.push(...additions);mark();render();
+ notice('Copied '+source.map(x=>name(x.employee)).join(', ')+' to '+days[day]+' · original shift kept. Remember to Save Schedule.');
+ return true;
+}
+function setupShiftDrag(){
+ const grid=$('scheduleGrid');
+ if(!document.getElementById('scheduleDragCopyStyle')){
+  const style=document.createElement('style');style.id='scheduleDragCopyStyle';
+  style.textContent='.schedule-copy-source{cursor:grab}.schedule-copy-source:active{cursor:grabbing}.schedule-copy-source.schedule-dragging{opacity:.55}.schedule-copy-drop-over{outline:3px dashed #278451!important;outline-offset:-4px;background:#e9f8ed!important}.schedule-drag-proxy{position:fixed;pointer-events:none;z-index:999999;background:#225d3c;color:#fff;border-radius:12px;padding:9px 13px;box-shadow:0 7px 25px #0003;font-weight:800;max-width:210px;transform:translate(12px,12px)}';
+  document.head.appendChild(style);
+ }
+ let hovered=null;
+ const clear=()=>{if(hovered)hovered.classList.remove('schedule-copy-drop-over');hovered=null;};
+ const highlight=cell=>{if(cell===hovered)return;clear();hovered=cell;if(cell)cell.classList.add('schedule-copy-drop-over');};
+ grid.querySelectorAll('[data-drag-shifts]').forEach(card=>{
+  card.addEventListener('dragstart',e=>{
+   if(e.target.closest('button,input,select,textarea')){e.preventDefault();return;}
+   const indices=card.dataset.dragShifts.split(',').map(Number);
+   dragShiftIndices=indices;
+   e.dataTransfer.effectAllowed='copy';
+   e.dataTransfer.setData('text/plain','kbr-schedule-copy:'+indices.join(','));
+   card.classList.add('schedule-dragging');
+  });
+  card.addEventListener('dragend',()=>{dragShiftIndices=null;clear();card.classList.remove('schedule-dragging')});
+ });
+ grid.querySelectorAll('[data-schedule-drop-day]').forEach(cell=>{
+  cell.addEventListener('dragover',e=>{if(!dragShiftIndices)return;e.preventDefault();e.dataTransfer.dropEffect='copy';highlight(cell);});
+  cell.addEventListener('dragleave',e=>{if(!cell.contains(e.relatedTarget))clear()});
+  cell.addEventListener('drop',e=>{
+   if(!dragShiftIndices)return;
+   e.preventDefault();e.stopPropagation();
+   const indices=dragShiftIndices.slice();dragShiftIndices=null;clear();
+   copyShiftToDay(indices,Number(cell.dataset.scheduleDropDay),cell.dataset.scheduleDropLocation);
+  });
+ });
+ // Touchscreen and iPad drag support: drag from the employee-name header.
+ grid.querySelectorAll('.schedule-copy-source .combined-members').forEach(header=>{
+  let origin=null,proxy=null,started=false;
+  header.addEventListener('touchstart',e=>{
+   if(e.touches.length!==1||e.target.closest('button,input,select,textarea'))return;
+   const touch=e.touches[0],card=header.closest('[data-drag-shifts]');
+   if(!card)return;
+   origin={x:touch.clientX,y:touch.clientY,indices:card.dataset.dragShifts.split(',').map(Number)};
+   started=false;
+  },{passive:true});
+  header.addEventListener('touchmove',e=>{
+   if(!origin||!e.touches.length)return;
+   const touch=e.touches[0],dx=touch.clientX-origin.x,dy=touch.clientY-origin.y;
+   if(!started&&Math.hypot(dx,dy)<14)return;
+   if(!started){started=true;proxy=document.createElement('div');proxy.className='schedule-drag-proxy';proxy.textContent='Copy to another day';document.body.appendChild(proxy);}
+   e.preventDefault();
+   proxy.style.left=touch.clientX+'px';proxy.style.top=touch.clientY+'px';
+   const cell=document.elementFromPoint(touch.clientX,touch.clientY)?.closest('[data-schedule-drop-day]');
+   highlight(cell&&grid.contains(cell)?cell:null);
+  },{passive:false});
+  header.addEventListener('touchend',e=>{
+   if(origin&&started){e.preventDefault();const touch=e.changedTouches[0];const cell=document.elementFromPoint(touch.clientX,touch.clientY)?.closest('[data-schedule-drop-day]');if(cell&&grid.contains(cell))copyShiftToDay(origin.indices,Number(cell.dataset.scheduleDropDay),cell.dataset.scheduleDropLocation);}
+   origin=null;started=false;proxy?.remove();proxy=null;clear();
+  });
+  header.addEventListener('touchcancel',()=>{origin=null;started=false;proxy?.remove();proxy=null;clear()});
+ });
+}
+setupShiftDrag();
 $('scheduleGrid').querySelectorAll('[data-pick]').forEach(el=>el.onchange=()=>{const day=Number(el.dataset.day),id=el.dataset.pick,location=el.dataset.location;if(el.checked){const existing=shifts.find(s=>s.day===day&&s.employee===id);if(existing){if(locationOf(existing)!==location){if(!confirm(name(id)+' is already scheduled at '+(locationOf(existing)==='bazaar'?'Bazaar':'Store')+' on this day. Move this shift to '+locationName(location)+'?')){render();return;}existing.location=location;if(location==='bazaar'){existing.start='13:00';existing.end=M.endTime(existing.start,8);existing.period='Afternoon / Evening';}}}else{const morning=visibleShifts(location).filter(s=>s.day===day&&s.period==='Morning').length;const period=morning?'Afternoon / Evening':'Morning';const owner=location==='store'&&isJohn(employee(id));const start=location==='bazaar'?'13:00':owner?'11:00':period==='Morning'?'10:30':'15:00';const hours=owner?12:8;shifts.push({day,employee:id,location:location,period:start<'12:00'?'Morning':'Afternoon / Evening',start,end:M.endTime(start,hours)});}}else shifts=shifts.filter(s=>!(s.day===day&&s.employee===id&&locationOf(s)===location));mark();render();});
 $('scheduleGrid').querySelectorAll('[data-time-field]').forEach(p=>p.onchange=()=>{const value=pickerTime(p);for(const index of p.dataset.indices.split(',').map(Number)){const shift=shifts[index],hours=M.shiftHours(shift);shift.start=value;shift.end=M.endTime(value,hours);shift.period=value<'12:00'?'Morning':'Afternoon / Evening';}mark();render();});
 function applyGroupedDuration(indices,hours){for(const index of indices.split(',').map(Number)){const shift=shifts[index];if(!shift)continue;shift.end=M.endTime(shift.start,hours);}mark();render();}
