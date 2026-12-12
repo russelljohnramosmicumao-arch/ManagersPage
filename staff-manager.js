@@ -31,7 +31,12 @@ async function edit(id,field){if(busy)return;const profile=profiles.find(p=>p.id
  document.querySelector('#cloudScreen .cloud-box').append(form);
  for(const button of form.querySelectorAll('[data-reveal]'))button.onclick=()=>{const input=form.elements[button.dataset.reveal],show=input.type==='password';input.type=show?'text':'password';button.textContent=(show?'Hide ':'Show ')+(button.dataset.reveal==='password'?'password':'code');button.setAttribute('aria-pressed',String(show));};
  if(field&&profile?.user_id&&profile?.has_passcode){for(const label of form.querySelectorAll('label')){const input=label.querySelector('input');label.hidden=input?.name!==field;}form.querySelector('button[type=submit]').textContent='Save change';form.elements[field]?.focus();}
- const rules={name:[/^[A-Za-z][A-Za-z -]{1,39}$/, 'Use 2 to 40 characters: letters, spaces, or a hyphen. Start with a letter.'],username:[/^[a-z0-9][a-z0-9._-]{2,29}$/, 'Use 3 to 30 lowercase letters, numbers, dots, underscores, or hyphens. Start with a letter or number.'],passcode:[/^[0-9]{7,10}$/, 'Enter 7 to 10 digits only. No letters or spaces.']};
+ const rules={name:[/^[A-Za-z][A-Za-z -]{1,39}$/, 'Use 2 to 40 characters: letters, spaces, or a hyphen. Start with a letter.'],username:[/^[a-z0-9][a-z0-9._-]{2,29}$/i, 'Use 3 to 30 letters, numbers, dots, underscores, or hyphens. Start with a letter or number.'],passcode:[/^[0-9]{7,10}$/, 'Enter 7 to 10 digits only. No letters or spaces.']};
+ // Staff login IDs are stored lowercase by the account service. Accept uppercase typing and normalize it before validation and saving.
+ const usernameField=form.elements.username;
+ usernameField.addEventListener('input',()=>{if(!usernameField.readOnly)usernameField.value=usernameField.value.toLowerCase();});
+ usernameField.addEventListener('blur',()=>{if(!usernameField.readOnly)usernameField.value=usernameField.value.trim().toLowerCase();});
+ usernameField.closest('label')?.insertAdjacentHTML('beforeend','<small style="display:block;color:#6c6357">Uppercase letters are accepted and automatically saved in lowercase (for example, KBR0011 becomes kbr0011).</small>');
  if(form.elements.confirmPassword)form.elements.confirmPassword.addEventListener('input',()=>form.elements.confirmPassword.setCustomValidity(''));
  for(const [name,[rule,message]] of Object.entries(rules)){const field=form.elements[name];const validate=()=>{field.setCustomValidity(field.value===''&&!field.required?'':rule.test(field.value)?'':message);};field.addEventListener('input',validate);field.addEventListener('invalid',validate);validate();}
  form.onsubmit=async e=>{e.preventDefault();
