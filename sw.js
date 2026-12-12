@@ -1,4 +1,4 @@
-const CACHE='kbr-manager-dated-drawer-times-v43';
+const CACHE='kbr-manager-drawer-barista-headings-v44';
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -35,7 +35,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./reset-password.js",
   "./sales-data.js",
   "./sales.html",
-  "./drawer-coin-audit.js?v=dated-times-v3",
+  "./drawer-coin-audit.js?v=barista-headings-v4",
   "./sales-dashboard.js?v=1",
   "./profit-summary.js?v=six-tiles-v1",
   "./sales.js?v=six-tiles-v1",
