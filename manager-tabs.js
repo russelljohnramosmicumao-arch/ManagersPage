@@ -27,6 +27,7 @@ async function toggle(name){
  try{
   // Employees tile opens without the sensitive-data PIN. Individual sub-tabs enforce it.
   opened=name;render();
+  if(name==='employees')window.KBREmployeeSubtabs?.show?.('attendance');
   if(['schedule','attendance'].includes(name))KBRWorkforce.open();
   if(name==='supplies')KBRSupplyOrders.load(document.getElementById('managerSupplyOrders'));
   if(name==='review')KBRCashReview.open();
