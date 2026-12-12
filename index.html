@@ -331,7 +331,7 @@ if(name==='schedule')setTimeout(()=>window.dispatchEvent(new Event('resize')),0)
 }
 buttons.forEach(b=>b.addEventListener('click',()=>showEmployeeTab(b.dataset.employeeSubtab)));
 window.KBREmployeeSubtabs={show:showEmployeeTab};
-showEmployeeTab('attendance');
+// Attendance is the default visible sub-tab. Load data only after Manager access and tile opening.
 })();
 </script>
 <script id="kbrCrossHostRecipeLink">(()=>{for(const a of document.querySelectorAll('[data-kbr-recipe-details]')){const base=window.KBR_APP_LINKS?.recipeUrl;if(base)a.href=new URL('recipe.html',base).href}})();</script></body></html>
