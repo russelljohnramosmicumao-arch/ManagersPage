@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),M=KBRWorkforceModel, today=()=>new Date(Date.now()+28800000).toISOString().slice(0,10), money=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let entries=[],daily=[],staff=[],employeePayLater=[],linkedPayLaterOrders=[],caClosures=[],showPreviousCycles=false,snapshot=null,attendance=[],automatic=new Map(),id='',week='',busy=false,operation=null,expanded=false;
+let entries=[],daily=[],staff=[],employeePayLater=[],linkedPayLaterOrders=[],caClosures=[],showPreviousCycles=false,showArchivedTiles=false,snapshot=null,attendance=[],automatic=new Map(),id='',week='',busy=false,operation=null,expanded=false;
 const host=$('caHost'),sum=(xs,f)=>xs.reduce((a,x)=>a+f(x),0),delta=e=>e.kind==='advance'?Number(e.amount):-Number(e.amount);
 const linkedBalance=w=>sum(linkedPayLaterOrders.filter(x=>x.barista_id===w),x=>Math.max(0,Number(x.balance)||0));
 const netBalance=w=>balance(w)+linkedBalance(w);
@@ -13,7 +13,22 @@ const colorPairs={james:['#95b9ed','#173d73'],john:['#83cfa0','#174c2d'],jv:['#b
 function staffOptions(){return staff.map(e=>'<option value="'+esc(e.id)+'" '+(e.id===id?'selected':'')+'>'+esc(e.name)+(e.active?'':' (inactive)')+'</option>').join('');}
 function error(e){$('caStatus').textContent=e?.message||String(e);}
 async function load(){if(busy)return;busy=true;try{$('caStatus').textContent='Loading…';if(await KBRCloud.role()!=='owner')throw Error('Owner access required.');week=week||M.monday(today());const [a,b,c,linked,links,closed]=await Promise.all([KBRCloud.rows('/rest/v1/kbr_cash_advance_entries?select=*&order=day.asc,created_at.asc'),KBRCloud.rows('/rest/v1/kbr_cash_advance_daily?select=*&order=day.asc'),KBRCloud.rpc('kbr_workforce_snapshot',{p_monday:week}),KBRCloud.rpc('kbr_employee_pay_later_owner_summary',{}),KBRCloud.rpc('kbr_employee_pay_later_links_snapshot',{}),KBRCloud.rpc('kbr_ca_closures_list',{})]);entries=a;daily=b;snapshot=c;staff=c.employees||[];employeePayLater=Array.isArray(linked)?linked:[];linkedPayLaterOrders=Array.isArray(links)?links:[];caClosures=Array.isArray(closed)?closed:[];const first=entries.filter(e=>e.kind==='advance').map(e=>e.day).sort()[0];const weeks=[];if(first)for(let w=M.monday(first);w<=M.monday(today());w=M.dateAdd(w,7))if(w!==week)weeks.push(w);const records=new Map();const add=s=>{for(const r of s.attendance||[])records.set(r.id||[r.barista_id,r.clocked_in_at,r.clocked_out_at].join('|'),r);};add(c);for(let i=0;i<weeks.length;i+=4){const batch=await Promise.all(weeks.slice(i,i+4).map(w=>KBRCloud.rpc('kbr_workforce_snapshot',{p_monday:w})));batch.forEach(add);}attendance=[...records.values()];calculateAutomatic();render();$('caStatus').textContent='';}catch(e){error(e);}finally{busy=false;}}
-function render(){const debt=staff.filter(e=>recordedBalance(e.id)>0||balance(e.id)>0||employeePayLater.some(x=>x.barista_id===e.id)||e.id===id||entries.some(x=>x.barista_id===e.id)||daily.some(x=>x.barista_id===e.id));host.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"><button id="caAdd" style="min-height:100px;border-radius:12px;font-weight:800">＋ Add Cash Advance</button>'+debt.map(e=>'<button data-ca-person="'+esc(e.id)+'" aria-expanded="'+(e.id===id?'true':'false')+'" aria-controls="caDetail" style="min-height:100px;border-radius:12px;background:'+personColor(e)[0]+';color:'+personColor(e)[1]+';border-left:6px solid '+personColor(e)[1]+';font-weight:800;'+(e.id===id?'outline:2px solid '+personColor(e)[1]+';outline-offset:2px':'')+'">'+esc(e.name)+(e.id===id?' ▴':'')+'</button>').join('')+'</div><div id="caDetail" '+(!id?'hidden':'')+' style="margin-top:14px"></div>';$('caAdd').onclick=()=>record();host.querySelectorAll('[data-ca-person]').forEach(b=>b.onclick=()=>{if(busy)return;id=id===b.dataset.caPerson?'':b.dataset.caPerson;expanded=false;showPreviousCycles=false;render();});if(id)detail();}
+function render(){
+ // Active tiles show only employees with actual outstanding debt (net of credits).
+ // Completed/zero-balance accounts remain accessible via the separate History view.
+ const active=staff.filter(e=>caOutstanding(e.id)>0.005);
+ const old=staff.filter(e=>caOutstanding(e.id)<=0.005&&(entries.some(x=>x.barista_id===e.id)||daily.some(x=>x.barista_id===e.id)||caClosures.some(x=>x.barista_id===e.id)||linkedPayLaterOrders.some(x=>x.barista_id===e.id)));
+ const tiles=showArchivedTiles?old:active;
+ const title=showArchivedTiles?'Closed / Settled History':'Active Cash Advances';
+ host.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><strong>'+title+' ('+tiles.length+')</strong><button type="button" id="caViewHistory" aria-pressed="'+showArchivedTiles+'" style="margin-left:auto;background:#fff;color:#573f30;border:1px solid #bfae9d;border-radius:10px;padding:10px 14px">'+(showArchivedTiles?'← Active CAs':'View Closed / Settled History ('+old.length+')')+'</button></div>'+
+ '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"><button id="caAdd" style="min-height:100px;border-radius:12px;font-weight:800">＋ Add Cash Advance</button>'+
+ tiles.map(e=>'<button data-ca-person="'+esc(e.id)+'" aria-expanded="'+(e.id===id?'true':'false')+'" aria-controls="caDetail" style="min-height:100px;border-radius:12px;background:'+personColor(e)[0]+';color:'+personColor(e)[1]+';border-left:6px solid '+personColor(e)[1]+';font-weight:800;'+(e.id===id?'outline:2px solid '+personColor(e)[1]+';outline-offset:2px':'')+'">'+esc(e.name)+(e.id===id?' ▴':'')+'</button>').join('')+
+ '</div><div id="caDetail" '+(!id||!tiles.some(e=>e.id===id)?'hidden':'')+' style="margin-top:14px"></div>';
+ $('caAdd').onclick=()=>record();
+ $('caViewHistory').onclick=()=>{if(busy)return;showArchivedTiles=!showArchivedTiles;id='';expanded=false;showPreviousCycles=false;render();};
+ host.querySelectorAll('[data-ca-person]').forEach(b=>b.onclick=()=>{if(busy)return;id=id===b.dataset.caPerson?'':b.dataset.caPerson;expanded=false;showPreviousCycles=false;render();});
+ if(id&&tiles.some(e=>e.id===id))detail();
+}
 function dayInfo(day){const cell=M.attendanceCell(attendance,id,day);const planned=(snapshot?.schedule?.shifts||[]).some(s=>s.employee===id&&M.dateAdd(week,s.day)===day);const saved=daily.find(x=>x.barista_id===id&&x.day===day);const e=staff.find(e=>e.id===id);const hours=cell.hours;const salary=saved?Number(saved.salary):Math.round((hours>=12?400:hours*Number(e?.rate||0)/8)*100)/100;const available=Math.max(0,balance(id,day)+Number(saved?.deduction||0));return {day,cell,saved,salary,proposed:automatic.get(id+'|'+day)?.amount||0,status:cell.open.length?'Clocked in':hours>0?'Worked':day>today()?'Upcoming':!snapshot?.schedule?'No schedule recorded':planned?'No attendance':'Day Off'};}
 function signed(n){return '<strong style="color:'+(n<0?'#b42318':n>0?'#187943':'#777')+'">'+(n<0?'−':n>0?'+':'')+money(Math.abs(n))+'</strong>';}
 function activeEarnings(employee,day){
@@ -40,7 +55,7 @@ async function closeCaDay(day){
  if(!confirm(message))return;
  const selected=id;busy=true;
  try{await KBRCloud.rpc('kbr_ca_close_day',{p_employee:id,p_day:day,p_note:'Owner closed CA cycle; balance carried forward'});
-   if(id===selected){showPreviousCycles=false;await loadAfterClosure();}
+   if(id===selected){showPreviousCycles=false;await loadAfterClosure();if(caOutstanding(selected)<=0.005&&!showArchivedTiles)id='';render();}
  }catch(e){alert('Cannot close CA: '+(e.message||e));}finally{busy=false;}
 }
 async function loadAfterClosure(){const result=await KBRCloud.rpc('kbr_ca_closures_list',{});caClosures=Array.isArray(result)?result:[];detail();}
@@ -85,5 +100,5 @@ setInterval(async()=>{
   calculateAutomatic();detail();
  }catch(e){console.warn('Could not refresh live CA attendance',e);}
 },90000);
-window.KBRCashAdvance={open:()=>{id='';expanded=false;showPreviousCycles=false;load();}};
+window.KBRCashAdvance={open:()=>{id='';expanded=false;showPreviousCycles=false;showArchivedTiles=false;load();}};
 })();
