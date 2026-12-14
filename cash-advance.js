@@ -42,5 +42,21 @@ setInterval(()=>{
  if(!p||p.hidden||!$('caDetail')?.isConnected)return;
  detail();
 },30000);
+// Sync today's attendance periodically so clock-outs stop the live earnings estimate.
+setInterval(async()=>{
+ if(!id||busy||!expanded)return;
+ const p=document.querySelector('[data-employee-panel="cash-advance"]');
+ if(!p||p.hidden||!$('caDetail')?.isConnected)return;
+ const selected=id;
+ try{
+  const currentWeek=M.monday(today());
+  const latest=await KBRCloud.rpc('kbr_workforce_snapshot',{p_monday:currentWeek});
+  if(id!==selected||busy||!latest||!Array.isArray(latest.attendance))return;
+  const from=Date.parse(currentWeek+'T00:00:00+08:00'),to=from+7*86400000;
+  attendance=[...attendance.filter(r=>{const t=Date.parse(r.clocked_in_at);return !(t>=from&&t<to);}),...latest.attendance];
+  if(currentWeek===week)snapshot=latest;
+  calculateAutomatic();detail();
+ }catch(e){console.warn('Could not refresh live CA attendance',e);}
+},90000);
 window.KBRCashAdvance={open:()=>{id='';expanded=false;load();}};
 })();
