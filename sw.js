@@ -1,4 +1,4 @@
-const CACHE='kbr-manager-ca-checkpoints-v50';
+const CACHE='kbr-manager-active-ca-tiles-v51';
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -21,7 +21,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./settings-layout.js?v=1",
   "./price-management.js?v=assistant-audit-v14",
   "./workforce-model.js",
-  "./workforce.js?v=editable-end-v32","./cash-advance.js?v=net-ca-checkpoints-v21","./promo-studio.js?v=studio-v4","./combo-maker.html","./combo-maker.js?v=maker-v5",
+  "./workforce.js?v=editable-end-v32","./cash-advance.js?v=active-ca-tiles-v22","./promo-studio.js?v=studio-v4","./combo-maker.html","./combo-maker.js?v=maker-v5",
   "./schedule-view.js?v=combined-location-v2",
   "./manager.html",
   "./manager.js?v=owner-pin-recovery-v26",
