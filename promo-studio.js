@@ -15,6 +15,10 @@ const css=document.createElement('style');css.textContent=`
 #kbrPromoStudio button{background:#386e4b;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:750;cursor:pointer;min-height:42px}
 #kbrPromoStudio button.secondary{background:#eee3d7;color:#573b28}
 #kbrPromoStudio button:disabled{opacity:.45;cursor:wait}
+#kbrPromoStudio button[data-xmas-state]{background:#fff;color:#573b28;border:1px solid #ccb8a7}
+#kbrPromoStudio button[data-xmas-state][aria-pressed="true"]{background:#185b36;color:#fff;border-color:#185b36;opacity:1;cursor:default}
+#kbrPromoStudio button[data-xmas-state][aria-pressed="false"]:hover:not(:disabled){background:#fffaf4;border-color:#765237}
+#kbrPromoStudio button[data-xmas-state]:focus-visible{outline:2px solid #185b36;outline-offset:3px}
 #kbrPromoStudio .ps-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #kbrPromoStudio .ps-muted{color:#7f6c5c;font-size:13px}
 #kbrPromoStudio .ps-chip{font-size:12px;padding:5px 9px;background:#e9dfd4;border-radius:12px;font-weight:800}
@@ -82,8 +86,9 @@ async function save(stage){
  }catch(e){message('Could not save: '+e.message)}finally{busy=false}
 }
 function christmasCard(p){
- const open=p.stage==='live'&&p.enabled,visible=open||p.stage==='ready';
- return '<div class="ps-card"><div class="ps-row"><div><strong>🎄 '+esc(p.title)+'</strong><div class="ps-muted">'+esc(p.description)+'</div></div><span class="ps-chip '+(open?'live':visible?'draft':'off')+'">'+(open?'ORDERING OPEN':visible?'PREVIEW ONLY':'HIDDEN')+'</span></div><p class="ps-muted">Preview shows the poster and savings without accepting orders. Open ordering enables the real cart and checkout, including test orders.</p><div class="ps-row"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" type="button" data-xmas-state="ready" '+(visible&&!open?'disabled':'')+'>Show Promo Only</button><button type="button" data-xmas-state="live" '+(open?'disabled':'')+'>Open for Ordering</button><button class="secondary" type="button" data-xmas-state="draft" '+(!visible?'disabled':'')+'>Hide Promo</button></div><a href="https://kape-barrio.pages.dev/?christmas-test=1" target="_blank" rel="noopener">Test checkout (simulation)</a></div></div>';
+ const open=p.stage==='live'&&p.enabled,visible=open||p.stage==='ready',current=open?'live':visible?'ready':'draft';
+ const modeButton=(state,label)=>'<button type="button" data-xmas-state="'+state+'" aria-pressed="'+(current===state)+'" '+(current===state?'disabled':'')+'>'+label+'</button>';
+ return '<div class="ps-card"><div class="ps-row"><div><strong>🎄 '+esc(p.title)+'</strong><div class="ps-muted">'+esc(p.description)+'</div></div><span class="ps-chip '+(open?'live':visible?'draft':'off')+'">'+(open?'ORDERING OPEN':visible?'PREVIEW ONLY':'HIDDEN')+'</span></div><p class="ps-muted">Preview shows the poster and savings without accepting orders. Open ordering enables the real cart and checkout, including test orders.</p><div class="ps-row"><div style="display:flex;gap:8px;flex-wrap:wrap">'+modeButton('ready','Show Promo Only')+modeButton('live','Open for Ordering')+modeButton('draft','Hide Promo')+'</div><a href="https://kape-barrio.pages.dev/?christmas-test=1" target="_blank" rel="noopener">Test checkout (simulation)</a></div></div>';
 }
 async function setChristmasState(stage){
  if(busy)return;
