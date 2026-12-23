@@ -8,10 +8,10 @@
  const text=(v)=>String(v??'');
  const msg=(m,error=false)=>{$('shopHoursStatus').textContent=m;$('shopHoursStatus').classList.toggle('error',error);};
  host.innerHTML=`
- <header class="kbr-shop-head"><div><h3>Shop & Operating Hours</h3>
- <p>One schedule for customer ordering, separate from cashier shifts. Changing hours never opens or closes a cash register.</p></div>
+ <header class="kbr-shop-head"><div><h3>Ordering controls</h3>
+ <p>Manage customer ordering without changing the cash register or staff shifts.</p><a id="viewCustomerOrdering" href="https://kape-barrio.pages.dev/online.html" target="_blank" rel="noopener noreferrer">View customer ordering app ↗</a><div class="kbr-online-summary" id="shopHoursSummary" aria-label="Saved service settings"></div></div>
  <button id="shopHoursRefresh" type="button">Refresh</button></header>
- <p id="shopHoursStatus" role="status">Open Settings to load your current hours.</p>
+ <p id="shopHoursStatus" role="status">Loading current online ordering settings…</p>
  <form id="shopHoursForm" hidden>
  <div class="kbr-shop-card"><h4>Shop mode</h4>
  <label>Mode <select id="shopHoursMode">
@@ -21,11 +21,11 @@
  </select></label>
  <label id="shopHoursExpiryWrap" hidden>Manual override expires <input type="datetime-local" id="shopHoursExpiry"></label>
  <small>Temporary modes require an expiry. They revert to Automatic when the expiry passes.</small></div>
- <div class="kbr-shop-card"><h4>Weekly hours (Philippines)</h4><div id="shopHoursDays"></div>
- <small>Each day can be closed. Closing times are normally later than opening times.</small></div>
- <div class="kbr-shop-card"><h4>Online Ordering — Service Availability</h4>
+ <div class="kbr-shop-card"><h4>Weekly operating hours (Philippines)</h4><p>Hours shown here are shop hours. Set pickup and delivery offsets and cutoffs under Order timing.</p><div id="shopHoursDays"></div>
+ <small>Each day can be closed. Closing times must be later than opening times on the same day.</small></div>
+ <div class="kbr-shop-card"><h4>Accepting orders</h4>
  <p>Turn Delivery or Pickup on or off independently. Disabling Delivery does not close the online ordering app or stop Pickup orders. Customers will see which option is unavailable. Existing submitted orders are not cancelled.</p>
- <label class="kbr-shop-switch"><span><b>Online Ordering</b><small>Emergency pause immediately stops new online submissions</small></span><input type="checkbox" id="shopHoursOnline"></label>
+ <label class="kbr-shop-switch"><span><b>Online Ordering</b><small>Switch off and save to stop all new online submissions</small></span><input type="checkbox" id="shopHoursOnline"></label>
  <label class="kbr-shop-switch"><span><b>Accept Pickup Orders</b><small>Customers can choose Pickup at checkout when enabled</small></span><input type="checkbox" id="shopHoursPickup"></label>
  <label class="kbr-shop-switch"><span><b>Accept Delivery Orders</b><small>When disabled, customers see: Delivery is currently unavailable. Pickup is still available if enabled.</small></span><input type="checkbox" id="shopHoursDelivery"></label>
  <label class="kbr-shop-switch"><span><b>Advance orders</b><small>Allow scheduling for a future open period</small></span><input type="checkbox" id="shopHoursAdvance"></label></div>
@@ -41,42 +41,19 @@
  <div class="kbr-shop-card"><div class="kbr-shop-split"><h4>Special dates</h4><button id="shopHoursAddDate" type="button">+ Add date</button></div>
  <p>Use for holidays, maintenance, special events and private bookings.</p>
  <div id="shopHoursDates"></div></div>
- <div class="kbr-shop-footer"><button type="submit" id="shopHoursSave">Save Shop Settings</button>
+ <div class="kbr-shop-footer"><button type="submit" id="shopHoursSave">Save online ordering settings</button>
  <span id="shopHoursVersion"></span></div>
  </form>
  <details class="kbr-shop-card"><summary>Shop Settings Change History (Manager Only)</summary><button id="shopHoursHistoryRefresh" type="button">Load history</button><div id="shopHoursHistory"></div></details>
  `;
- // Reorganize the existing live settings form into two expandable tiles.
- // Keeping all controls in the same form preserves the existing save/revision workflow.
+ // Keep a single shared form and show service controls first.
  const form=$('shopHoursForm');
  const cards=[...form.querySelectorAll(':scope > .kbr-shop-card')];
  if(cards.length!==5)throw Error('Unexpected Shop & Hours layout');
- const grid=document.createElement('div');
- grid.className='kbr-settings-tiles';
- const details=document.createElement('div');
- const makePanel=(key,label,emoji,description)=>{
-  const tile=document.createElement('button');tile.type='button';tile.className='kbr-settings-tile';
-  tile.setAttribute('aria-pressed','false');tile.dataset.shopTile=key;
-  tile.innerHTML='<span class="tile-emoji" aria-hidden="true">'+emoji+'</span><strong>'+label+'</strong><small>'+description+'</small>';
-  grid.append(tile);
-  const pane=document.createElement('section');pane.className='kbr-settings-detail';pane.hidden=true;
-  pane.id='kbr-shop-pane-'+key;pane.setAttribute('aria-label',label);details.append(pane);
-  tile.onclick=()=>{
-   for(const button of grid.querySelectorAll('[data-shop-tile]'))button.setAttribute('aria-pressed',String(button===tile));
-   for(const section of details.children)section.hidden=section!==pane;
-   form.querySelector('.kbr-shop-footer').hidden=false;
-  };
-  return pane;
- };
- const schedulePane=makePanel('schedule','Shop Schedule','🕒','Hours, temporary closures and special dates');
- const onlinePane=makePanel('online','Online Orders','🛵','Delivery, pickup and advance ordering');
- schedulePane.append(cards[0],cards[1],cards[4]);
- onlinePane.append(cards[2],cards[3]);
- // Move the owner-only audit trail with the schedule details.
- const historySection=host.querySelector('details.kbr-shop-card');
- if(historySection)schedulePane.append(historySection);
- form.prepend(grid,details);
- form.querySelector('.kbr-shop-footer').hidden=true;
+ form.prepend(cards[2]);
+ const quickSave=document.createElement('button');quickSave.type='submit';quickSave.textContent='Save changes';quickSave.id='shopHoursQuickSave';cards[2].append(quickSave);
+ const customerLink=$('viewCustomerOrdering');
+ if(window.KBR_APP_LINKS?.orderingUrl)customerLink.href=new URL('online.html',window.KBR_APP_LINKS.orderingUrl).href;
  function row(day){
   const line=document.createElement('div');line.className='kbr-shop-day';line.dataset.day=day.day;
   const dayLabel=document.createElement('strong');dayLabel.textContent=weekdays[day.day-1];
@@ -108,9 +85,12 @@
  function display(){
   if(!settings)return;
   $('shopHoursForm').hidden=false;
-  $('shopHoursMode').value=settings.mode||'automatic';
+  const effectiveMode=settings.mode!=='automatic'&&Date.parse(settings.override_until)>Date.now()?settings.mode:'automatic';
+  $('shopHoursMode').value=effectiveMode;
+  const summary=$('shopHoursSummary');summary.replaceChildren();
+  for(const [label,on] of [['Ordering',settings.online_enabled],['Pickup',settings.online_enabled&&settings.pickup_enabled],['Delivery',settings.online_enabled&&settings.delivery_enabled],['Advance orders',settings.online_enabled&&settings.advance_enabled]]){const tag=document.createElement('span');tag.dataset.on=String(!!on&&effectiveMode!=='closed');tag.textContent=label+': '+(on&&effectiveMode!=='closed'?'Enabled':'Paused');summary.append(tag);}
   $('shopHoursExpiry').value=timezoneLocal(settings.override_until);
-  $('shopHoursExpiryWrap').hidden=settings.mode==='automatic';
+  $('shopHoursExpiryWrap').hidden=effectiveMode==='automatic';
   $('shopHoursOnline').checked=!!settings.online_enabled;
   $('shopHoursPickup').checked=!!settings.pickup_enabled;
   $('shopHoursDelivery').checked=!!settings.delivery_enabled;
@@ -126,7 +106,7 @@
   $('shopHoursVersion').textContent='Revision '+revision;
  }
  async function load(){
-  if(busy)return;busy=true;msg('Loading shared shop settings…');
+  if(busy)return;busy=true;loaded=false;$('shopHoursForm').hidden=true;msg('Loading shared shop settings…');
   try{
    const result=await KBRCloud.rpc('kbr_shop_hours_snapshot',{});
    if(!result?.settings||!Number.isSafeInteger(Number(result.revision)))throw Error('Shared shop settings unavailable.');
@@ -146,7 +126,7 @@
   }));
   for(const d of days){
    if(!times.test(d.open)||!times.test(d.close))throw Error('Enter valid hours for '+weekdays[d.day-1]+'.');
-   if(!d.closed&&d.open===d.close)throw Error('Opening and closing cannot match for '+weekdays[d.day-1]+'.');
+   if(!d.closed&&d.open>=d.close)throw Error('Closing must be later than opening for '+weekdays[d.day-1]+'.');
   }
   const special_dates=[...$('shopHoursDates').children].map(el=>({
    date:el.querySelector('.special-date').value,
@@ -155,7 +135,7 @@
    open:el.querySelector('.special-open').value,
    close:el.querySelector('.special-close').value
   }));
-  if(special_dates.some(x=>!x.date||(!x.closed&&(!times.test(x.open)||!times.test(x.close)))))
+  if(special_dates.some(x=>!x.date||(!x.closed&&(!times.test(x.open)||!times.test(x.close)||x.open>=x.close))))
    throw Error('Complete each special date and its opening hours.');
   if(new Set(special_dates.map(x=>x.date)).size!==special_dates.length)throw Error('Duplicate special date.');
   const vals={advance_notice_minutes:'shopHoursNotice',advance_days:'shopHoursAdvanceDays',
@@ -179,7 +159,7 @@
   ev.preventDefault();if(busy||!loaded)return;
   let next;try{next=gather();}catch(e){msg(e.message,true);return;}
   if(!confirm('Save Shop & Hours settings for all connected ordering apps?'))return;
-  busy=true;$('shopHoursSave').disabled=true;msg('Saving central shop settings…');
+  busy=true;$('shopHoursSave').disabled=true;$('shopHoursQuickSave').disabled=true;msg('Saving central shop settings…');
   try{
    const result=await KBRCloud.rpc('kbr_manager_save_shop_hours',{p_settings:next,p_expected_revision:revision});
    if(result?.conflict){busy=false;await load();msg('Settings changed on another device. Review the latest version and try again.',true);return;}
@@ -187,7 +167,7 @@
    settings=next;revision=Number(result.revision);display();
    msg('Saved shared shop settings · Revision '+revision+'. New online orders now follow these rules.');
   }catch(e){msg(e.message||'Unable to save',true);}
-  finally{busy=false;$('shopHoursSave').disabled=false;}
+  finally{busy=false;$('shopHoursSave').disabled=false;$('shopHoursQuickSave').disabled=false;}
  }
  async function history(){
   const el=$('shopHoursHistory');el.textContent='Loading change history…';
