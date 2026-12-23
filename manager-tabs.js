@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const names=['employees','schedule','attendance','customers','prices','settings','inventory','supplies','sales','review','backup'];
+const names=['employees','schedule','attendance','customers','prices','settings','online-ordering','inventory','supplies','sales','review','backup'];
 const buttons=[...document.querySelectorAll('[data-manager-tab]')];
 const ownerTabs=new Set(['employees','schedule','attendance','sales','backup']);
 let permissions=null,opened=null,selecting=false;
@@ -35,12 +35,14 @@ async function toggle(name){
   if(name==='inventory')document.getElementById('refreshInventoryComparison')?.click();
   if(name==='customers')KBRCustomerAccounts.load();
   if(name==='prices')window.KBRPriceManager?.load();
-  if(name==='settings'){if(permissions.owner)window.KBRPaymentSettings?.load();window.KBRShopHours?.load();}
+  if(name==='settings'&&permissions.owner)window.KBRPaymentSettings?.load();
+  if(name==='online-ordering')window.KBRShopHours?.load();
  }finally{
   selecting=false;
   if(tile)tile.classList.remove('is-loading');
  }
 }
+document.getElementById('openOnlineOrderingSettings')?.addEventListener('click',()=>toggle('online-ordering'));
 window.KBRManagerTabs={applyPermissions(p){
  permissions=p;opened=null;
  const paymentTab=document.querySelector('[data-settings-tab="payments"]');
