@@ -1,9 +1,9 @@
-const CACHE="kbr-manager-christmas-controls-v6";
+const CACHE="kbr-manager-ca-settlement-v7";
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
   "./app-update.js",
-  "./comp-payments.js",
+  "./comp-payments.js?v=ca-settlement-v4",
   "./employee-information.js?v=operations-coordinator-v28",
   "./employee-photos.js?v=circular-crop-v20",
   "./index.html",
@@ -21,7 +21,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./settings-layout.js?v=1",
   "./price-management.js?v=assistant-audit-v14",
   "./workforce-model.js",
-  "./workforce.js?v=editable-end-v32","./cash-advance.js?v=linked-salary-v23","./promo-studio.js?v=christmas-controls-v6","./combo-maker.html","./combo-maker.js?v=maker-v5",
+  "./workforce.js?v=editable-end-v32","./cash-advance.js?v=linked-ca-settlement-v24","./promo-studio.js?v=christmas-controls-v6","./combo-maker.html","./combo-maker.js?v=maker-v5",
   "./schedule-view.js?v=combined-location-v2",
   "./manager.html",
   "./manager.js?v=owner-pin-recovery-v26",
