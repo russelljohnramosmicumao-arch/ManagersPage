@@ -1,4 +1,4 @@
-const CACHE="kbr-manager-ca-settlement-v7";
+const CACHE="kbr-manager-weekly-meals-v8";
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -37,7 +37,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./sales.html",
   "./drawer-coin-audit.js?v=barista-headings-v4",
   "./sales-dashboard.js?v=1",
-  "./profit-summary.js?v=six-tiles-v1",
+  "./profit-summary.js?v=weekly-meals-v1",
   "./sales.js?v=six-tiles-v1",
   "./staff-manager.js?v=username-normalize-v24",
   "./sync-config.js",
