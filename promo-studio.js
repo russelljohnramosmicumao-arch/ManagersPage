@@ -81,7 +81,22 @@ async function save(stage){
   $('psEditor').hidden=true;editing=null;await load();message(stage==='live'?'Published and enabled. Customers can see it after their promo list refreshes.':'Draft saved privately. Live ordering is unchanged.');
  }catch(e){message('Could not save: '+e.message)}finally{busy=false}
 }
+function christmasCard(p){
+ const open=p.stage==='live'&&p.enabled,visible=open||p.stage==='ready';
+ return '<div class="ps-card"><div class="ps-row"><div><strong>🎄 '+esc(p.title)+'</strong><div class="ps-muted">'+esc(p.description)+'</div></div><span class="ps-chip '+(open?'live':visible?'draft':'off')+'">'+(open?'ORDERING OPEN':visible?'PREVIEW ONLY':'HIDDEN')+'</span></div><p class="ps-muted">Preview shows the poster and savings without accepting orders. Open ordering enables the real cart and checkout, including test orders.</p><div class="ps-row"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary" type="button" data-xmas-state="ready" '+(visible&&!open?'disabled':'')+'>Show Promo Only</button><button type="button" data-xmas-state="live" '+(open?'disabled':'')+'>Open for Ordering</button><button class="secondary" type="button" data-xmas-state="draft" '+(!visible?'disabled':'')+'>Hide Promo</button></div><a href="https://kape-barrio.pages.dev/?christmas-test=1" target="_blank" rel="noopener">Test checkout (simulation)</a></div></div>';
+}
+async function setChristmasState(stage){
+ if(busy)return;
+ const p=records.find(x=>x.id==='christmas-frappe-2026');if(!p||!['ready','live','draft'].includes(stage))return;
+ if(stage==='live'&&!confirm('Open the Christmas promotion for REAL orders at the shop? To end the test, choose Show Promo Only.'))return;
+ busy=true;message('Updating Christmas Frappe Special…');
+ try{
+  await KBRCloud.rpc('kbr_promo_manage_save',{p_id:p.id,p_title:p.title,p_description:p.description,p_kind:p.kind,p_stage:stage,p_enabled:stage==='live',p_config:p.config||{}});
+  await load();message(stage==='live'?'Christmas promo ordering is open. Real orders can now be placed.':stage==='ready'?'Poster is visible; ordering is disabled.':'Christmas promo hidden and ordering disabled.');
+ }catch(e){message('Could not update promo: '+e.message)}finally{busy=false;}
+}
 function card(p){
+ if(p.id==='christmas-frappe-2026')return christmasCard(p);
  const live=p.enabled&&p.stage==='live';
  const status=live?'LIVE':p.stage==='draft'?'DRAFT':p.stage==='ready'?'READY':'DISABLED';
  const kind=p.kind==='builtin'?'Existing December promo':'Kitchen combo';
@@ -102,6 +117,7 @@ function draw(){
  $('psDrafts').innerHTML=workDrafts.length?'<h3>📝 Unfinished Combos ('+workDrafts.length+')</h3><p class="ps-muted">Resume from your saved step. These drafts never appear in live ordering.</p>'+workDrafts.map(d=>'<div class="ps-card"><div class="ps-row"><div><b>'+esc(d.title)+'</b><div class="ps-muted">Saved '+esc(new Date(d.updated_at).toLocaleString('en-PH'))+(d.source_promo_id?' · Editing existing combo':'')+'</div></div><span class="ps-chip draft">IN PROGRESS</span></div><div class="ps-row" style="margin-top:10px"><a href="combo-maker.html?draft='+encodeURIComponent(d.id)+'" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#386e4b;color:white;text-decoration:none;font-weight:750">Continue Editing</a><button type="button" class="secondary" data-delete-draft="'+esc(d.id)+'">Discard Draft</button></div></div>').join(''):'';
  root.querySelectorAll('[data-delete-draft]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.deleteDraft;if(!confirm('Discard this unfinished combo? Your saved progress will be deleted.'))return;try{await KBRCloud.rpc('kbr_promo_work_draft_delete',{p_draft_id:id});await load();message('Unfinished draft discarded.')}catch(e){message('Could not delete draft: '+e.message)}});
  $('psList').innerHTML=records.length?records.map(card).join(''):'<p class="ps-muted">No saved promotions.</p>';
+ root.querySelectorAll('[data-xmas-state]').forEach(b=>b.onclick=()=>setChristmasState(b.dataset.xmasState));
  root.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggle(records.find(p=>p.id===b.dataset.toggle)));
  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(records.find(p=>p.id===b.dataset.edit)));
 }
