@@ -39,8 +39,8 @@
  <label>Delivery cutoff before closing (minutes)<input id="shopHoursDeliveryCutoff" type="number" min="0" max="180" step="5"></label>
  </div></div>
  <div class="kbr-shop-card"><div class="kbr-shop-split"><h4>Special dates</h4><button id="shopHoursAddDate" type="button">+ Add date</button></div>
- <p>Use for holidays, maintenance, special events and private bookings.</p>
- <div id="shopHoursDates"></div></div>
+ <p>Special dates override the usual weekly hours for those dates only. Regular hours return automatically afterward.</p>
+ <div id="shopHoursDates"></div><div class="kbr-shop-footer" style="margin-top:12px"><button id="shopHoursSaveDates" type="button">Save Special Dates</button><span id="shopHoursDatesStatus" role="status" aria-live="polite"></span></div></div>
  <div class="kbr-shop-footer"><button type="submit" id="shopHoursSave">Save online ordering settings</button>
  <span id="shopHoursVersion"></span></div>
  </form>
@@ -63,16 +63,16 @@
   check.append(toggle,document.createTextNode('Closed'));const update=()=>{opened.disabled=toggle.checked;closed.disabled=toggle.checked};toggle.addEventListener('change',update);
   line.append(dayLabel,opened,closed,check);update();return line;
  }
- function addSpecial(s={date:'',closed:true,open:'11:00',close:'23:00',reason:''}){
+ function addSpecial(s={date:'',closed:false,open:'11:00',close:'23:00',reason:''}){
   const el=document.createElement('div');el.className='kbr-shop-special';
-  const d=document.createElement('input');d.type='date';d.value=s.date;d.className='special-date';d.required=true;
+  const d=document.createElement('input');d.type='date';d.value=s.date;d.className='special-date';d.required=true;d.setAttribute('aria-label','Special date');
   const reason=document.createElement('input');reason.maxLength=100;reason.placeholder='Reason (optional)';reason.value=s.reason||'';reason.className='special-reason';
   const label=document.createElement('label');const check=document.createElement('input');check.type='checkbox';check.checked=!!s.closed;check.className='special-closed';label.append(check,document.createTextNode('Closed'));
-  const open=document.createElement('input');open.type='time';open.value=s.open||'11:00';open.className='special-open';
-  const close=document.createElement('input');close.type='time';close.value=s.close||'23:00';close.className='special-close';
-  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>el.remove();
+  const open=document.createElement('input');open.type='time';open.value=s.open||'11:00';open.className='special-open';open.setAttribute('aria-label','Special opening time');
+  const close=document.createElement('input');close.type='time';close.value=s.close||'23:00';close.className='special-close';close.setAttribute('aria-label','Special closing time');
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{el.remove();datesMsg('Unsaved changes · press Save Special Dates.');};
   const refresh=()=>{open.disabled=check.checked;close.disabled=check.checked};check.addEventListener('change',refresh);
-  el.append(d,reason,label,open,close,remove);$('shopHoursDates').append(el);refresh();
+  el.append(d,reason,label,open,close,remove);el.addEventListener('input',()=>datesMsg('Unsaved changes · press Save Special Dates.'));$('shopHoursDates').append(el);refresh();
  }
  const timezoneLocal=timestamp=>{
   if(!timestamp)return '';
@@ -104,6 +104,7 @@
   $('shopHoursDates').replaceChildren();
   (settings.special_dates||[]).forEach(addSpecial);
   $('shopHoursVersion').textContent='Revision '+revision;
+  datesMsg((settings.special_dates||[]).length+' saved special date(s).');
  }
  async function load(){
   if(busy)return;busy=true;loaded=false;$('shopHoursForm').hidden=true;msg('Loading shared shop settings…');
@@ -115,6 +116,21 @@
   }catch(e){msg(e.message||'Unable to load settings.',true);}finally{busy=false;}
  }
  const times=/^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+ function datesMsg(message,error=false){const el=$('shopHoursDatesStatus');el.textContent=message;el.style.color=error?'#a12e2e':'';}
+ function gatherSpecialDates(){
+  const special_dates=[...$('shopHoursDates').children].map(el=>({
+   date:el.querySelector('.special-date').value,
+   reason:el.querySelector('.special-reason').value.trim(),
+   closed:el.querySelector('.special-closed').checked,
+   open:el.querySelector('.special-open').value,
+   close:el.querySelector('.special-close').value
+  }));
+  if(special_dates.some(x=>!x.date||(!x.closed&&(!times.test(x.open)||!times.test(x.close)||x.open>=x.close))))
+   throw Error('Complete each special date and its opening hours.');
+  if(new Set(special_dates.map(x=>x.date)).size!==special_dates.length)throw Error('Duplicate special date.');
+  if(special_dates.length>60)throw Error('Maximum 60 special dates.');
+  return special_dates.sort((a,b)=>a.date.localeCompare(b.date));
+ }
  function gather(){
   const mode=$('shopHoursMode').value;
   const override=mode==='automatic'?null:toIso($('shopHoursExpiry').value);
@@ -128,16 +144,7 @@
    if(!times.test(d.open)||!times.test(d.close))throw Error('Enter valid hours for '+weekdays[d.day-1]+'.');
    if(!d.closed&&d.open>=d.close)throw Error('Closing must be later than opening for '+weekdays[d.day-1]+'.');
   }
-  const special_dates=[...$('shopHoursDates').children].map(el=>({
-   date:el.querySelector('.special-date').value,
-   reason:el.querySelector('.special-reason').value.trim(),
-   closed:el.querySelector('.special-closed').checked,
-   open:el.querySelector('.special-open').value,
-   close:el.querySelector('.special-close').value
-  }));
-  if(special_dates.some(x=>!x.date||(!x.closed&&(!times.test(x.open)||!times.test(x.close)||x.open>=x.close))))
-   throw Error('Complete each special date and its opening hours.');
-  if(new Set(special_dates.map(x=>x.date)).size!==special_dates.length)throw Error('Duplicate special date.');
+  const special_dates=gatherSpecialDates();
   const vals={advance_notice_minutes:'shopHoursNotice',advance_days:'shopHoursAdvanceDays',
    pickup_start_offset_minutes:'shopHoursPickupOffset',delivery_start_offset_minutes:'shopHoursDeliveryOffset',
    weekend_delivery_start_offset_minutes:'shopHoursWeekendDeliveryOffset',
@@ -159,7 +166,7 @@
   ev.preventDefault();if(busy||!loaded)return;
   let next;try{next=gather();}catch(e){msg(e.message,true);return;}
   if(!confirm('Save Shop & Hours settings for all connected ordering apps?'))return;
-  busy=true;$('shopHoursSave').disabled=true;$('shopHoursQuickSave').disabled=true;msg('Saving central shop settings…');
+  busy=true;$('shopHoursSave').disabled=true;$('shopHoursQuickSave').disabled=true;$('shopHoursSaveDates').disabled=true;msg('Saving central shop settings…');
   try{
    const result=await KBRCloud.rpc('kbr_manager_save_shop_hours',{p_settings:next,p_expected_revision:revision});
    if(result?.conflict){busy=false;await load();msg('Settings changed on another device. Review the latest version and try again.',true);return;}
@@ -167,7 +174,30 @@
    settings=next;revision=Number(result.revision);display();
    msg('Saved shared shop settings · Revision '+revision+'. New online orders now follow these rules.');
   }catch(e){msg(e.message||'Unable to save',true);}
-  finally{busy=false;$('shopHoursSave').disabled=false;$('shopHoursQuickSave').disabled=false;}
+  finally{busy=false;$('shopHoursSave').disabled=false;$('shopHoursQuickSave').disabled=false;$('shopHoursSaveDates').disabled=false;}
+ }
+ async function saveSpecialDates(){
+  if(busy||!loaded)return;
+  let dates;try{dates=gatherSpecialDates();}catch(e){datesMsg(e.message,true);return;}
+  const next={...settings,special_dates:dates};
+  // An expired override has already reverted operationally; normalize it so the server accepts a dates-only save.
+  if(next.mode!=='automatic'&&!(Date.parse(next.override_until)>Date.now())){next.mode='automatic';next.override_until=null;}
+  busy=true;
+  const buttons=['shopHoursSaveDates','shopHoursSave','shopHoursQuickSave','shopHoursAddDate','shopHoursRefresh'];
+  for(const id of buttons)$(id).disabled=true;
+  const inputs=[...$('shopHoursDates').querySelectorAll('input,button')];
+  const previous=inputs.map(el=>el.disabled);inputs.forEach(el=>el.disabled=true);
+  datesMsg('Saving special dates…');
+  try{
+   const result=await KBRCloud.rpc('kbr_manager_save_shop_hours',{p_settings:next,p_expected_revision:revision});
+   if(result?.conflict){datesMsg('Settings were changed on another device. Copy your dates, then refresh and enter them again.',true);return;}
+   if(!result?.ok)throw Error('Server did not confirm the save.');
+   settings=next;revision=Number(result.revision);
+   $('shopHoursVersion').textContent='Revision '+revision;
+   datesMsg('Saved ✓ '+dates.length+' special date(s). Customer ordering now follows these dates.');
+   msg('Special dates saved · Revision '+revision+'. Other settings were not changed.');
+  }catch(e){datesMsg(e.message||'Unable to save special dates. Please try again.',true);}
+  finally{busy=false;for(const id of buttons)$(id).disabled=false;inputs.forEach((el,i)=>el.disabled=previous[i]);}
  }
  async function history(){
   const el=$('shopHoursHistory');el.textContent='Loading change history…';
@@ -184,7 +214,8 @@
   }catch(e){el.textContent='History unavailable: '+(e.message||e);}
  }
  $('shopHoursMode').addEventListener('change',()=>{$('shopHoursExpiryWrap').hidden=$('shopHoursMode').value==='automatic';});
- $('shopHoursAddDate').addEventListener('click',()=>addSpecial());
+ $('shopHoursAddDate').addEventListener('click',()=>{addSpecial();datesMsg('Unsaved changes · press Save Special Dates.');});
+ $('shopHoursSaveDates').addEventListener('click',saveSpecialDates);
  $('shopHoursForm').addEventListener('submit',save);
  $('shopHoursRefresh').addEventListener('click',load);
  $('shopHoursHistoryRefresh').addEventListener('click',history);
