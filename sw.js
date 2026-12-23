@@ -1,4 +1,4 @@
-const CACHE="kbr-manager-shopping-list-v9";
+const CACHE="kbr-manager-shopping-list-v10";
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -52,7 +52,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./manager.js?v=owner-pin-recovery-v26",
   "./inventory-forecast-model.js",
   "./inventory-forecast.js",
-  "./inventory-order-list.js","./shopping-list.js?v=shared-v1",
+  "./inventory-order-list.js","./shopping-list.js?v=shared-v2",
   "./bag-rules.js",
   "./stock-baseline-model.js",
   "./supply-orders.js",
