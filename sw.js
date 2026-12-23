@@ -1,4 +1,4 @@
-const CACHE='kbr-manager-linked-salary-v52';
+const CACHE='kbr-manager-online-ordering-v53';
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -14,8 +14,8 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./manager-inventory.js?v=add-item-visible-20261104",
   "./manager-tabs.css?v=tiles-on-demand-v19",
   "./payment-settings.js?v=remove-coin-summary-v2",
-  "./shop-hours-settings.js?v=settings-tiles-v1",
-  "./manager-tabs.js?v=employee-subtab-pin-v21","./cancellation-history.js?v=head-barista-cancellations-v17",
+  "./shop-hours-settings.js?v=online-ordering-v1",
+  "./manager-tabs.js?v=online-ordering-v1","./cancellation-history.js?v=head-barista-cancellations-v17",
   "./customer-accounts.js?v=compact-names-v4",
   "./customer-accounts.css?v=compact-names-v4",
   "./settings-layout.js?v=1",
