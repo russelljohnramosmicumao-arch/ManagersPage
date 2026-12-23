@@ -35,7 +35,7 @@ async function toggle(name){
   if(name==='inventory')document.getElementById('refreshInventoryComparison')?.click();
   if(name==='customers')KBRCustomerAccounts.load();
   if(name==='prices')window.KBRPriceManager?.load();
-  if(name==='settings'&&permissions.owner)window.KBRPaymentSettings?.load();
+  if(name==='settings'){if(permissions.owner)window.KBRPaymentSettings?.load();if(!document.getElementById('panel-online-ordering'))window.KBRShopHours?.load();}
   if(name==='online-ordering')window.KBRShopHours?.load();
  }finally{
   selecting=false;
