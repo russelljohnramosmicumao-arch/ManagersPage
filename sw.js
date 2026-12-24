@@ -1,4 +1,4 @@
-const CACHE="kbr-manager-shopping-list-v10";
+const CACHE="kbr-manager-pending-ca-v11";
 const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-tab","./page-tools.js","./page-tools.css",
   "./",
   "./app-links.js",
@@ -21,7 +21,7 @@ const ASSETS=["./inventory-add-item.js","./promo-discount-control.js?v=2-price-t
   "./settings-layout.js?v=1",
   "./price-management.js?v=assistant-audit-v14",
   "./workforce-model.js",
-  "./workforce.js?v=editable-end-v32","./cash-advance.js?v=linked-ca-settlement-v24","./promo-studio.js?v=christmas-controls-v6","./combo-maker.html","./combo-maker.js?v=maker-v5",
+  "./workforce.js?v=editable-end-v32","./cash-advance.js?v=pending-ca-settlement-v25","./promo-studio.js?v=christmas-controls-v6","./combo-maker.html","./combo-maker.js?v=maker-v5",
   "./schedule-view.js?v=combined-location-v2",
   "./manager.html",
   "./manager.js?v=owner-pin-recovery-v26",
